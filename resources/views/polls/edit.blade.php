@@ -68,136 +68,118 @@
         </form>
     </div>
 
-    {{-- DATA UNTUK JAVASCRIPT (AMAN, TIDAK ADA @json) --}}
-    <div id="poll-data"
-         data-questions="{{ json_encode($questionsForJs) }}"
-         style="display: none;">
-    </div>
-
     <script>
-        let questionIndex = 0;
+    let questionIndex = 0;
+    const existingQuestions = @json($poll->questions);
 
-        // Baca data dari HTML
-        const pollDataEl = document.getElementById('poll-data');
-        const existingQuestions = pollDataEl.dataset.questions 
-            ? JSON.parse(pollDataEl.dataset.questions) 
-            : [];
-
-        // Escape HTML untuk keamanan
-        function escapeHtml(text) {
-            const div = document.createElement('div');
-            div.textContent = text;
-            return div.innerHTML;
-        }
-
-        function addQuestion(questionData = null) {
-            const container = document.getElementById('questionsContainer');
-            const questionDiv = document.createElement('div');
-            questionDiv.className = 'border rounded-lg p-4 mb-4 question-item';
-
-            const questionText = questionData?.text || '';
-            const answers = questionData?.answers || [];
-
-            questionDiv.innerHTML = `
-                <div class="flex justify-between items-center mb-3">
-                    <h3 class="font-semibold text-gray-700">Pertanyaan ${questionIndex + 1}</h3>
-                    <button type="button" onclick="removeQuestion(this)" 
-                        class="text-red-600 hover:text-red-800">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
-                        </svg>
-                    </button>
-                </div>
-
-                <div class="mb-3">
-                    <input type="text" name="questions[${questionIndex}][text]" 
-                        placeholder="Masukkan pertanyaan" 
-                        value="${escapeHtml(questionText)}"
-                        class="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" 
-                        required>
-                </div>
-
-                <div class="answers-container" data-question="${questionIndex}">
-                    <div class="flex justify-between items-center mb-2">
-                        <label class="text-sm font-medium text-gray-600">Jawaban</label>
-                        <button type="button" onclick="addAnswer(${questionIndex})" 
-                            class="text-blue-600 hover:text-blue-800 text-sm">
-                            + Tambah Jawaban
-                        </button>
-                    </div>
-                    <div class="space-y-2" id="answers-${questionIndex}"></div>
-                </div>
-            `;
-            container.appendChild(questionDiv);
-
-            if (answers.length > 0) {
-                answers.forEach(a => addAnswerWithData(questionIndex, a.text));
-            } else {
-                addAnswerWithData(questionIndex, '');
-                addAnswerWithData(questionIndex, '');
-            }
-
-            questionIndex++;
-            updateQuestionNumbers();
-        }
-
-        function addAnswerWithData(questionIdx, answerText = '') {
-            const container = document.getElementById(`answers-${questionIdx}`);
-            const count = container.querySelectorAll('.answer-item').length;
-
-            const div = document.createElement('div');
-            div.className = 'flex gap-2 answer-item';
-            div.innerHTML = `
-                <input type="text" name="questions[${questionIdx}][answers][${count}][text]" 
-                    placeholder="Jawaban ${count + 1}" 
-                    value="${escapeHtml(answerText)}"
-                    class="flex-1 px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" 
-                    required>
-                <button type="button" onclick="removeAnswer(this, ${questionIdx})" 
-                    class="text-red-600 hover:text-red-800 px-2">
+    function addQuestion(questionData = null) {
+        const container = document.getElementById('questionsContainer');
+        const questionDiv = document.createElement('div');
+        questionDiv.className = 'border rounded-lg p-4 mb-4 question-item';
+        
+        const questionText = questionData ? questionData.text : '';
+        const answers = questionData ? questionData.answers : [];
+        
+        questionDiv.innerHTML = `
+            <div class="flex justify-between items-center mb-3">
+                <h3 class="font-semibold text-gray-700">Pertanyaan ${questionIndex + 1}</h3>
+                <button type="button" onclick="removeQuestion(this)" 
+                    class="text-red-600 hover:text-red-800">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
                     </svg>
                 </button>
-            `;
-            container.appendChild(div);
-        }
+            </div>
+            
+            <div class="mb-3">
+                <input type="text" name="questions[${questionIndex}][text]" 
+                    placeholder="Masukkan pertanyaan" 
+                    value="${questionText}"
+                    class="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" 
+                    required>
+            </div>
 
-        function removeQuestion(btn) {
-            if (document.querySelectorAll('.question-item').length > 1) {
-                btn.closest('.question-item').remove();
-                updateQuestionNumbers();
-            } else {
-                alert('Minimal harus ada 1 pertanyaan');
-            }
+            <div class="answers-container" data-question="${questionIndex}">
+                <div class="flex justify-between items-center mb-2">
+                    <label class="text-sm font-medium text-gray-600">Jawaban</label>
+                    <button type="button" onclick="addAnswer(${questionIndex})" 
+                        class="text-blue-600 hover:text-blue-800 text-sm">
+                        + Tambah Jawaban
+                    </button>
+                </div>
+                <div class="space-y-2" id="answers-${questionIndex}">
+                </div>
+            </div>
+        `;
+        container.appendChild(questionDiv);
+        
+        if (answers && answers.length > 0) {
+            answers.forEach(answer => addAnswerWithData(questionIndex, answer.text));
+        } else {
+            addAnswerWithData(questionIndex, '');
+            addAnswerWithData(questionIndex, '');
         }
+        
+        questionIndex++;
+        updateQuestionNumbers();
+    }
 
-        function removeAnswer(btn, qIdx) {
-            const container = document.getElementById(`answers-${qIdx}`);
-            if (container.querySelectorAll('.answer-item').length > 2) {
-                btn.closest('.answer-item').remove();
-            } else {
-                alert('Minimal harus ada 2 jawaban');
-            }
+    function addAnswerWithData(questionIdx, answerText = '') {
+        const answersContainer = document.getElementById(`answers-${questionIdx}`);
+        const answerCount = answersContainer.querySelectorAll('.answer-item').length;
+
+        const answerDiv = document.createElement('div');
+        answerDiv.className = 'flex gap-2 answer-item';
+        answerDiv.innerHTML = `
+            <input type="text" name="questions[${questionIdx}][answers][${answerCount}][text]" 
+                placeholder="Jawaban ${answerCount + 1}" 
+                value="${answerText}"
+                class="flex-1 px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" 
+                required>
+            <button type="button" onclick="removeAnswer(this, ${questionIdx})" 
+                class="text-red-600 hover:text-red-800 px-2">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                </svg>
+            </button>
+        `;
+        answersContainer.appendChild(answerDiv);
+    }
+
+    function removeQuestion(button) {
+        if (document.querySelectorAll('.question-item').length > 1) {
+            button.closest('.question-item').remove();
+            updateQuestionNumbers();
+        } else {
+            alert('Minimal harus ada 1 pertanyaan');
         }
+    }
 
-        function addAnswer(qIdx) {
-            addAnswerWithData(qIdx);
+    function addAnswer(questionIdx) {
+        addAnswerWithData(questionIdx);
+    }
+
+    function removeAnswer(button, questionIdx) {
+        const answersContainer = document.getElementById(`answers-${questionIdx}`);
+        if (answersContainer.querySelectorAll('.answer-item').length > 2) {
+            button.closest('.answer-item').remove();
+        } else {
+            alert('Minimal harus ada 2 jawaban');
         }
+    }
 
-        function updateQuestionNumbers() {
-            document.querySelectorAll('.question-item').forEach((el, i) => {
-                el.querySelector('h3').textContent = `Pertanyaan ${i + 1}`;
-            });
-        }
-
-        // INIT: Load existing questions
-        document.addEventListener('DOMContentLoaded', () => {
-            if (existingQuestions.length > 0) {
-                existingQuestions.forEach(q => addQuestion(q));
-            } else {
-                addQuestion();
-            }
+    function updateQuestionNumbers() {
+        document.querySelectorAll('.question-item').forEach((item, index) => {
+            item.querySelector('h3').textContent = `Pertanyaan ${index + 1}`;
         });
+    }
+
+    document.addEventListener('DOMContentLoaded', function() {
+        if (existingQuestions && existingQuestions.length > 0) {
+            existingQuestions.forEach(question => addQuestion(question));
+        } else {
+            addQuestion();
+        }
+    });
     </script>
 </x-app-layout>
